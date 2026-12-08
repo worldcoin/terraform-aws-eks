@@ -4,25 +4,102 @@ on:
     - cron: "10 7 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+permissions: {}
+
+concurrency:
+  group: stale-pr-cleanup
+  cancel-in-progress: false
 
 jobs:
-  stale:
+  sync-draft-labels:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    timeout-minutes: 5
     runs-on:
       group: arc-public-large-arm64-runner
+    permissions:
+      issues: write
+      pull-requests: write
     steps:
+      - name: Sync draft policy labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh --version
+          gh label create stale-policy-draft --color ededed --description "Draft PR stale policy" --force
+          gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100" --jq '
+            .[] |
+            if (.number | type) != "number" or (.draft | type) != "boolean" or .number < 1 or .number != (.number | floor)
+            then error("Invalid PR data") else . end |
+            [.labels[].name | ascii_downcase] as $labels |
+            [(.number | tostring),
+             (if .draft and ($labels | index("stale-policy-draft") | not) then "--add-label", "stale-policy-draft" else empty end),
+             (if (.draft | not) and ($labels | index("stale-policy-draft")) then "--remove-label", "stale-policy-draft" else empty end),
+             (if .draft and ($labels | index("stale")) then "--remove-label", "Stale" else empty end),
+             (if (.draft | not) and ($labels | index("stale-draft")) then "--remove-label", "Stale-draft" else empty end)
+            ] | select(length > 1) | @tsv
+          ' | while IFS=$'\t' read -r -a args; do
+            gh pr edit "${args[@]}"
+          done
+
+  stale:
+    needs: sync-draft-labels
+    timeout-minutes: 15
+    runs-on:
+      group: arc-public-large-arm64-runner
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - policy: ready
+            stale-days: 3
+            close-days: 2
+            only-labels: ""
+            exempt-labels: stale-policy-draft
+            stale-label: Stale
+          - policy: draft
+            stale-days: 1
+            close-days: 1
+            only-labels: stale-policy-draft
+            exempt-labels: ""
+            stale-label: Stale-draft
+    steps:
+      # actions/stale uses one cache key for all invocations. Each policy starts fresh.
+      - name: Clear shared stale cursor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh --version
+          gh api --paginate -X GET "repos/$GH_REPO/actions/caches" -f key=_state -f ref="$GITHUB_REF" -f per_page=100 \
+            --jq '.actions_caches[] | select(.key == "_state" and .ref == env.GITHUB_REF) | .id' |
+          while read -r cache_id; do
+            gh api -X DELETE "repos/$GH_REPO/actions/caches/$cache_id"
+          done
       - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93
         with:
           start-date: "2024-11-05T00:00:00Z"
-          stale-pr-message: "This PR is stale because it has been open 4 days with no activity. Remove stale label or comment or this will be closed in 4 days."
-          close-pr-message: "This PR was closed because it has been stalled for 7 days with no activity."
+          stale-pr-message: "This ${{ matrix.policy }} PR has reached the inactivity limit (${{ matrix.stale-days }}d). Comment or update it within another ${{ matrix.close-days }}d, or it will be closed and its branch deleted where permitted."
+          close-pr-message: "This ${{ matrix.policy }} PR was closed after ${{ matrix.close-days }}d without activity following its stale warning. Reopen it if the work is still needed."
           # No issue should be closed because of Github Projects used in Devops team
           days-before-issue-stale: -1
           days-before-issue-close: -1
-          days-before-pr-stale: 4
-          days-before-pr-close: 8
+          days-before-pr-stale: ${{ matrix.stale-days }}
+          days-before-pr-close: ${{ matrix.close-days }}
+          only-pr-labels: ${{ matrix.only-labels }}
+          exempt-pr-labels: ${{ matrix.exempt-labels }}
+          exempt-draft-pr: ${{ matrix.policy == 'ready' }}
+          stale-pr-label: ${{ matrix.stale-label }}
           delete-branch: true
-          operations-per-run: 50
+          # Fresh cursors process the oldest activity first, within a bounded API budget.
+          sort-by: updated
+          ascending: true
+          operations-per-run: 200
