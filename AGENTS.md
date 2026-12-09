@@ -131,10 +131,11 @@ Any pull request whose description, commits, or code changes include content gen
 
 ## Review follow-through
 
-- Address every Copilot finding, including findings shown only in a review summary, low-severity findings, repeated findings, and outdated threads.
+- Follow the target branch's required checks and approvals, including any required AI review check. Codex is an option for advisory review when available. Continue with the required checks and approvals if the author lacks a Copilot seat or advisory review is unavailable.
+- Address every AI review finding, including findings shown only in a review summary, low-severity findings, repeated findings, and outdated threads.
 - For a valid finding, make the smallest safe fix, rerun the relevant scoped checks on the new commit, and reply with the fix and evidence.
 - For an incorrect, already-handled, or inapplicable finding, reply with an evidence-backed explanation grounded in the current diff, exact dependency contract, check result, or authoritative documentation. Silence, an approval, or an outdated marker is not a disposition.
-- Resolve justified threads when permissions allow. After material fixes, fetch all review threads again, request Copilot re-review, and verify required checks against the latest commit. Report remaining findings and check failures honestly; never merge without explicit authorization.
+- Resolve justified threads when permissions allow. After material fixes, fetch all review threads again and verify required checks and approvals against the latest commit. Report remaining findings and check failures honestly; never merge without explicit authorization.
 
 
 ----
