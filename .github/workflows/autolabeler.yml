@@ -1,7 +1,7 @@
 name: Auto Label
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, edited]
 
 permissions:
@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   auto_label:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User'
     timeout-minutes: 5
     runs-on: ubuntu-latest
 
