@@ -4,25 +4,58 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "daily"
     commit-message:
       prefix: "[github-actions] "
     groups:
-      "github-actions":
-        patterns:
-          - '*'
-
-  # Maintain Terraform module + provider versions.
-  # Replaces the terraform-update-modules-public-pull workflow. The
-  # worldcoin/terraform-aws-* module sources are public git repos, so no
-  # registry/token is required to bump their ?ref= tags.
+      internal-actions:
+        patterns: ["worldcoin/*"]
+      public-actions-minor:
+        patterns: ["*"]
+        exclude-patterns: ["worldcoin/*"]
+        update-types: ["minor"]
+      public-actions-patch:
+        patterns: ["*"]
+        exclude-patterns: ["worldcoin/*"]
+        update-types: ["patch"]
+      public-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        exclude-patterns: ["worldcoin/*"]
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 3
+    allow:
+      - dependency-name: "worldcoin/*"  # All update types for internal actions.
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-patch
   - package-ecosystem: "terraform"
-    directory: "/"
+    directories:
+      - "/"
+      - /modules/identity
     schedule:
-      interval: "weekly"
+      interval: "daily"
     commit-message:
       prefix: "[terraform] "
     groups:
-      terraform:
-        patterns:
-          - '*'
+      terraform-patch:
+        patterns: ["*"]
+        update-types: ["patch"]
+      terraform-minor:
+        patterns: ["*"]
+        update-types: ["minor"]
+      terraform-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 2
+    allow:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-patch
