@@ -29,6 +29,24 @@ data "aws_iam_policy_document" "spot_notification_sqs_policy" {
     actions   = ["sqs:SendMessage"]
     resources = [aws_sqs_queue.this.arn]
   }
+
+  statement {
+    sid       = "DenyInsecureTransport"
+    effect    = "Deny"
+    actions   = ["sqs:*"]
+    resources = [aws_sqs_queue.this.arn]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
 }
 resource "aws_sqs_queue_policy" "spot_notifications_sqs" {
   policy    = data.aws_iam_policy_document.spot_notification_sqs_policy.json
