@@ -40,6 +40,7 @@ module "gateway_api_external_alb" {
 
   mtls_enabled   = var.open_to_all ? false : var.mtls_enabled
   mtls_s3_bucket = format("wld-mtls-ca-%s", var.region)
+  mtls_s3_key    = var.mtls_s3_key
 
   datadog = {
     monitoring_notification_channel = var.monitoring_notification_channel

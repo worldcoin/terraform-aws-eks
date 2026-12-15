@@ -885,6 +885,13 @@ variable "mtls_enabled" {
   default     = true
 }
 
+variable "mtls_s3_key" {
+  description = "S3 object key of the CA bundle for the external Gateway API ALB in the regional wld-mtls-ca bucket."
+  type        = string
+  default     = "ca_cert/RootCA.pem"
+  nullable    = false
+}
+
 variable "enable_deletion_protection" {
   description = "Whether to enable deletion protection on the Gateway API NLB/ALB load balancers. Set to false before destroying the cluster."
   type        = bool
