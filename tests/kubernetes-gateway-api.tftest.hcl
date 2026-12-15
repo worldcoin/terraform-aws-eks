@@ -509,6 +509,11 @@ run "gateway_api_mtls_enabled_by_default" {
   }
 
   assert {
+    condition     = var.mtls_s3_key == "ca_cert/RootCA.pem"
+    error_message = "The external ALB should use the existing root CA bundle by default"
+  }
+
+  assert {
     condition     = local._ext_alb_mtls_config != null
     error_message = "mTLS config should be set when mtls_enabled=true and open_to_all=false"
   }
@@ -521,6 +526,36 @@ run "gateway_api_mtls_enabled_by_default" {
   assert {
     condition     = contains(keys(local.gateway_api_ext_alb_listener_configs[0]), "mutualAuthentication")
     error_message = "Default ext ALB listener config should include mutualAuthentication"
+  }
+}
+
+run "gateway_api_mtls_null_ca_bundle_key_uses_default" {
+  command = plan
+
+  variables {
+    mtls_s3_key = null
+  }
+
+  assert {
+    condition     = var.mtls_s3_key == "ca_cert/RootCA.pem"
+    error_message = "A null CA bundle key should use the existing root CA bundle"
+  }
+}
+
+run "gateway_api_mtls_custom_ca_bundle_key" {
+  command = plan
+
+  variables {
+    kubernetes_provider_enabled  = true
+    gateway_api_crds_enabled     = true
+    gateway_api_external_enabled = true
+    gateway_api_lb_name_prefix   = "test"
+    mtls_s3_key                  = "ca_cert/WFCA.pem"
+  }
+
+  assert {
+    condition     = var.mtls_s3_key == "ca_cert/WFCA.pem" && local._ext_alb_mtls_config.mode == "verify"
+    error_message = "The external ALB should support a custom CA bundle in verify mode"
   }
 }
 
