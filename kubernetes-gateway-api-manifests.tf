@@ -98,7 +98,7 @@ locals {
 resource "kubernetes_manifest" "gateway_api_crds" {
   for_each = {
     for k, v in local.gateway_api_crds : k => v
-    if var.kubernetes_provider_enabled && var.gateway_api_crds_enabled
+    if var.kubernetes_provider_enabled && var.gateway_api_crds_enabled && !var.gateway_api_helm_enabled
   }
   manifest = each.value
 
@@ -117,16 +117,7 @@ resource "kubernetes_manifest" "gateway_class_alb" {
   }
 
 
-  manifest = {
-    apiVersion = "gateway.networking.k8s.io/v1"
-    kind       = "GatewayClass"
-    metadata = {
-      name = "aws-alb"
-    }
-    spec = {
-      controllerName = "gateway.k8s.aws/alb"
-    }
-  }
+  manifest = local.manifest_gateway_class_alb
 }
 
 resource "kubernetes_manifest" "gateway_class_nlb" {
@@ -137,16 +128,7 @@ resource "kubernetes_manifest" "gateway_class_nlb" {
   }
 
 
-  manifest = {
-    apiVersion = "gateway.networking.k8s.io/v1"
-    kind       = "GatewayClass"
-    metadata = {
-      name = "aws-nlb"
-    }
-    spec = {
-      controllerName = "gateway.k8s.aws/nlb"
-    }
-  }
+  manifest = local.manifest_gateway_class_nlb
 }
 
 resource "kubernetes_manifest" "gw_ext_alb_config" {
@@ -157,7 +139,110 @@ resource "kubernetes_manifest" "gw_ext_alb_config" {
   }
 
 
-  manifest = {
+  manifest = local.manifest_gw_ext_alb_config
+}
+
+resource "kubernetes_manifest" "gw_ext_alb" {
+  count = local.gateway_api_crds_ready && var.gateway_api_external_enabled ? 1 : 0
+
+  field_manager {
+    force_conflicts = true
+  }
+
+
+  manifest = local.manifest_gw_ext_alb
+}
+
+resource "kubernetes_manifest" "gw_ext_nlb_config" {
+  count = local.gateway_api_crds_ready && var.gateway_api_external_enabled ? 1 : 0
+
+  field_manager {
+    force_conflicts = true
+  }
+
+
+  manifest = local.manifest_gw_ext_nlb_config
+}
+
+resource "kubernetes_manifest" "gw_ext_nlb" {
+  count = local.gateway_api_crds_ready && var.gateway_api_external_enabled ? 1 : 0
+
+  field_manager {
+    force_conflicts = true
+  }
+
+
+  manifest = local.manifest_gw_ext_nlb
+}
+
+resource "kubernetes_manifest" "gw_int_alb_config" {
+  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
+
+  field_manager {
+    force_conflicts = true
+  }
+
+
+  manifest = local.manifest_gw_int_alb_config
+}
+
+resource "kubernetes_manifest" "gw_int_alb" {
+  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
+
+  field_manager {
+    force_conflicts = true
+  }
+
+
+  manifest = local.manifest_gw_int_alb
+}
+
+resource "kubernetes_manifest" "gw_int_nlb_config" {
+  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
+
+  field_manager {
+    force_conflicts = true
+  }
+
+
+  manifest = local.manifest_gw_int_nlb_config
+}
+
+resource "kubernetes_manifest" "gw_int_nlb" {
+  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
+
+  field_manager {
+    force_conflicts = true
+  }
+
+
+  manifest = local.manifest_gw_int_nlb
+}
+
+locals {
+  manifest_gateway_class_alb = {
+    apiVersion = "gateway.networking.k8s.io/v1"
+    kind       = "GatewayClass"
+    metadata = {
+      name = "aws-alb"
+    }
+    spec = {
+      controllerName = "gateway.k8s.aws/alb"
+    }
+  }
+
+  manifest_gateway_class_nlb = {
+    apiVersion = "gateway.networking.k8s.io/v1"
+    kind       = "GatewayClass"
+    metadata = {
+      name = "aws-nlb"
+    }
+    spec = {
+      controllerName = "gateway.k8s.aws/nlb"
+    }
+  }
+
+  manifest_gw_ext_alb_config = var.gateway_api_external_enabled ? {
     apiVersion = "gateway.k8s.aws/v1beta1"
     kind       = "LoadBalancerConfiguration"
     metadata = {
@@ -171,18 +256,9 @@ resource "kubernetes_manifest" "gw_ext_alb_config" {
       manageBackendSecurityGroupRules = false
       listenerConfigurations          = local.gateway_api_ext_alb_listener_configs
     }
-  }
-}
+  } : null
 
-resource "kubernetes_manifest" "gw_ext_alb" {
-  count = local.gateway_api_crds_ready && var.gateway_api_external_enabled ? 1 : 0
-
-  field_manager {
-    force_conflicts = true
-  }
-
-
-  manifest = {
+  manifest_gw_ext_alb = var.gateway_api_external_enabled ? {
     apiVersion = "gateway.networking.k8s.io/v1"
     kind       = "Gateway"
     metadata = {
@@ -200,18 +276,9 @@ resource "kubernetes_manifest" "gw_ext_alb" {
       }
       listeners = var.gateway_api_ext_alb_listeners
     }
-  }
-}
+  } : null
 
-resource "kubernetes_manifest" "gw_ext_nlb_config" {
-  count = local.gateway_api_crds_ready && var.gateway_api_external_enabled ? 1 : 0
-
-  field_manager {
-    force_conflicts = true
-  }
-
-
-  manifest = {
+  manifest_gw_ext_nlb_config = var.gateway_api_external_enabled ? {
     apiVersion = "gateway.k8s.aws/v1beta1"
     kind       = "LoadBalancerConfiguration"
     metadata = {
@@ -225,18 +292,9 @@ resource "kubernetes_manifest" "gw_ext_nlb_config" {
       manageBackendSecurityGroupRules = false
       listenerConfigurations          = local.gateway_api_ext_nlb_listener_configs
     }
-  }
-}
+  } : null
 
-resource "kubernetes_manifest" "gw_ext_nlb" {
-  count = local.gateway_api_crds_ready && var.gateway_api_external_enabled ? 1 : 0
-
-  field_manager {
-    force_conflicts = true
-  }
-
-
-  manifest = {
+  manifest_gw_ext_nlb = var.gateway_api_external_enabled ? {
     apiVersion = "gateway.networking.k8s.io/v1"
     kind       = "Gateway"
     metadata = {
@@ -254,18 +312,9 @@ resource "kubernetes_manifest" "gw_ext_nlb" {
       }
       listeners = var.gateway_api_ext_nlb_listeners
     }
-  }
-}
+  } : null
 
-resource "kubernetes_manifest" "gw_int_alb_config" {
-  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
-
-  field_manager {
-    force_conflicts = true
-  }
-
-
-  manifest = {
+  manifest_gw_int_alb_config = var.gateway_api_internal_enabled ? {
     apiVersion = "gateway.k8s.aws/v1beta1"
     kind       = "LoadBalancerConfiguration"
     metadata = {
@@ -279,18 +328,9 @@ resource "kubernetes_manifest" "gw_int_alb_config" {
       manageBackendSecurityGroupRules = false
       listenerConfigurations          = local.gateway_api_int_alb_listener_configs
     }
-  }
-}
+  } : null
 
-resource "kubernetes_manifest" "gw_int_alb" {
-  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
-
-  field_manager {
-    force_conflicts = true
-  }
-
-
-  manifest = {
+  manifest_gw_int_alb = var.gateway_api_internal_enabled ? {
     apiVersion = "gateway.networking.k8s.io/v1"
     kind       = "Gateway"
     metadata = {
@@ -308,18 +348,9 @@ resource "kubernetes_manifest" "gw_int_alb" {
       }
       listeners = var.gateway_api_int_alb_listeners
     }
-  }
-}
+  } : null
 
-resource "kubernetes_manifest" "gw_int_nlb_config" {
-  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
-
-  field_manager {
-    force_conflicts = true
-  }
-
-
-  manifest = {
+  manifest_gw_int_nlb_config = var.gateway_api_internal_enabled ? {
     apiVersion = "gateway.k8s.aws/v1beta1"
     kind       = "LoadBalancerConfiguration"
     metadata = {
@@ -333,18 +364,9 @@ resource "kubernetes_manifest" "gw_int_nlb_config" {
       manageBackendSecurityGroupRules = false
       listenerConfigurations          = local.gateway_api_int_nlb_listener_configs
     }
-  }
-}
+  } : null
 
-resource "kubernetes_manifest" "gw_int_nlb" {
-  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
-
-  field_manager {
-    force_conflicts = true
-  }
-
-
-  manifest = {
+  manifest_gw_int_nlb = var.gateway_api_internal_enabled ? {
     apiVersion = "gateway.networking.k8s.io/v1"
     kind       = "Gateway"
     metadata = {
@@ -362,5 +384,5 @@ resource "kubernetes_manifest" "gw_int_nlb" {
       }
       listeners = var.gateway_api_int_nlb_listeners
     }
-  }
+  } : null
 }
