@@ -1,16 +1,4 @@
-ephemeral "aws_eks_cluster_auth" "gateway" {
-  count = var.gateway_api_helm_enabled ? 1 : 0
-  name  = aws_eks_cluster.this.name
-}
-
-provider "helm" {
-  kubernetes = {
-    host                   = aws_eks_cluster.this.endpoint
-    cluster_ca_certificate = base64decode(aws_eks_cluster.this.certificate_authority[0].data)
-    token                  = one(ephemeral.aws_eks_cluster_auth.gateway[*].token)
-  }
-}
-
+# The caller supplies its cluster-specific Helm provider through the module providers map.
 module "gateway_helm_crds" {
   source  = "aws-ia/eks-blueprints-addon/aws"
   version = "1.3.0"
