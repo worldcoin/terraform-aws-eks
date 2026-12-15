@@ -328,21 +328,6 @@ data "aws_iam_policy_document" "aws_load_balancer" {
   }
 }
 
-resource "aws_iam_role" "aws_load_balancer" {
-  count = var.aws_load_balancer_iam_role_enabled ? 1 : 0
-  name  = trimsuffix(substr("aws-load-balancer-controller-${var.cluster_name}", 0, 63), "-")
-
-  path               = "/system/"
-  assume_role_policy = data.aws_iam_policy_document.aws_load_balancer_assume_role_policy.json
-}
-
-resource "aws_iam_role_policy" "aws_load_balancer" {
-  count  = var.aws_load_balancer_iam_role_enabled ? 1 : 0
-  name   = trimsuffix(substr("aws-load-balancer-controller-${var.cluster_name}", 0, 63), "-")
-  role   = aws_iam_role.aws_load_balancer[0].id
-  policy = data.aws_iam_policy_document.aws_load_balancer.json
-}
-
 resource "aws_iam_role" "aws_lbc" {
   count              = var.aws_load_balancer_iam_role_enabled ? 1 : 0
   name               = "aws-lbc-${var.cluster_name}"
@@ -355,14 +340,4 @@ resource "aws_iam_role_policy" "aws_lbc" {
   name   = "aws-lbc-${var.cluster_name}"
   role   = aws_iam_role.aws_lbc[0].id
   policy = data.aws_iam_policy_document.aws_load_balancer.json
-}
-
-moved {
-  from = aws_iam_role.aws_load_balancer
-  to   = aws_iam_role.aws_load_balancer[0]
-}
-
-moved {
-  from = aws_iam_role_policy.aws_load_balancer
-  to   = aws_iam_role_policy.aws_load_balancer[0]
 }

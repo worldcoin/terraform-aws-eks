@@ -65,7 +65,7 @@ resource "aws_iam_openid_connect_provider" "oidc_provider" {
 }
 
 data "aws_iam_roles" "aws_load_balancer_controller" {
-  name_regex  = "^(aws-load-balancer-controller|aws-lbc)-${var.cluster_name}$"
+  name_regex  = "^aws-lbc-${var.cluster_name}$"
   path_prefix = "/system/"
 }
 
