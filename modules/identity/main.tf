@@ -12,10 +12,14 @@ resource "aws_eks_pod_identity_association" "this" {
 resource "aws_eks_access_entry" "this" {
   for_each = toset(var.service_accounts)
 
-  cluster_name      = var.cluster_name
-  kubernetes_groups = var.deployment_kubernetes_groups
-  principal_arn     = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/oidc/${substr("github-deploy-${var.application}", 0, 64)}"
-  type              = "STANDARD"
+  cluster_name  = var.cluster_name
+  principal_arn = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/oidc/${substr("github-deploy-${var.application}", 0, 64)}"
+  type          = "STANDARD"
+
+  kubernetes_groups = var.deployment_kubernetes_groups == null ? [
+    "NamespaceCreator",
+    "gateway-deployers:${var.namespace}",
+  ] : var.deployment_kubernetes_groups
 }
 
 resource "aws_eks_access_policy_association" "this" {

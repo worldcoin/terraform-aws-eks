@@ -20,11 +20,14 @@ module "test_selfservice_application_identity" {
 }
 ```
 
-Deployment access entries use the `NamespaceCreator` Kubernetes group by default.
-Set `deployment_kubernetes_groups` to override this list, or `[]` to use only
-the EKS access policy. RBAC permissions are additive: inspect all bindings to
-the selected groups. When replacing the default, provision any required
-namespace-creation binding before deploying with `helm --create-namespace`.
+Deployment access entries default to `NamespaceCreator` and
+`gateway-deployers:<namespace>`. kube-ops binds the namespace-specific group
+to the Gateway API role in the configured namespace. Verify that binding on
+the target cluster before retiring any existing Gateway grants.
+
+Set `deployment_kubernetes_groups` to replace the default list, or `[]` to use
+only the EKS access policy. When replacing the default, provision the required
+namespace-creation and Gateway bindings before deployment.
 When using the main EKS module, set its `namespace_creator_groups` to the same
 dedicated groups. That module owns the binding and Kubernetes provider; this
 identity module continues to require only the AWS provider.
