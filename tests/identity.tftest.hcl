@@ -31,9 +31,9 @@ run "namespace_scoped_deploy_access" {
       aws_eks_access_entry.this["di-migration-tee"].cluster_name == "tee-dev-eu-central-1" &&
       aws_eks_access_entry.this["di-migration-tee"].principal_arn == "arn:aws:iam::123456789012:role/oidc/github-deploy-di-migration-tee" &&
       aws_eks_access_entry.this["di-migration-tee"].type == "STANDARD" &&
-      aws_eks_access_entry.this["di-migration-tee"].kubernetes_groups == toset(["NamespaceCreator"])
+      aws_eks_access_entry.this["di-migration-tee"].kubernetes_groups == toset(["NamespaceCreator", "gateway-deployers:di-migration-tee"])
     )
-    error_message = "The deploy access entry must retain its cluster, principal, type and namespace-creation group."
+    error_message = "The deploy access entry must use the namespace creation and namespace-specific Gateway groups."
   }
 
   assert {
@@ -141,5 +141,26 @@ run "no_deployment_groups" {
       length(aws_eks_pod_identity_association.this) == 1
     )
     error_message = "Removing group grants must preserve the access policy and Pod Identity."
+  }
+}
+
+run "null_deployment_groups" {
+  command = plan
+
+  module {
+    source = "./modules/identity"
+  }
+
+  variables {
+    namespace                    = "application-runtime"
+    deployment_kubernetes_groups = null
+  }
+
+  assert {
+    condition = (
+      aws_eks_access_entry.this["di-migration-tee"].kubernetes_groups == toset(["NamespaceCreator", "gateway-deployers:application-runtime"]) &&
+      aws_eks_access_policy_association.this["di-migration-tee"].access_scope[0].namespaces == toset(["application-runtime"])
+    )
+    error_message = "The default Gateway group and EKS access policy must use the configured namespace, even when it differs from the app name."
   }
 }

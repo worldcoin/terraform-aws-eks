@@ -28,8 +28,7 @@ variable "service_accounts" {
 }
 
 variable "deployment_kubernetes_groups" {
-  description = "Kubernetes groups for the deployment access entry. Replacing NamespaceCreator also removes its namespace-creation and any additional RBAC grants; provision required replacement bindings separately."
+  description = "Override the deploy entry's Kubernetes groups. Null uses NamespaceCreator and gateway-deployers:<namespace>. An empty list disables group grants."
   type        = list(string)
-  default     = ["NamespaceCreator"]
-  nullable    = false
+  default     = null
 }
