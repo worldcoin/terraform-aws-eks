@@ -1,7 +1,7 @@
 data "aws_partition" "current" {}
 
 resource "aws_eks_pod_identity_association" "this" {
-  for_each = toset(var.service_accounts)
+  for_each = var.pod_identity_enabled ? toset(var.service_accounts) : toset([])
 
   cluster_name    = var.cluster_name
   namespace       = var.namespace

@@ -58,6 +58,45 @@ run "namespace_scoped_deploy_access" {
   }
 }
 
+run "deploy_only_identity" {
+  command = plan
+
+  module {
+    source = "./modules/identity"
+  }
+
+  variables {
+    pod_identity_enabled = false
+  }
+
+  assert {
+    condition = (
+      length(aws_eks_pod_identity_association.this) == 0 &&
+      aws_eks_access_entry.this["di-migration-tee"].kubernetes_groups == toset(["NamespaceCreator", "gateway-deployers:di-migration-tee"]) &&
+      aws_eks_access_policy_association.this["di-migration-tee"].principal_arn == aws_eks_access_entry.this["di-migration-tee"].principal_arn &&
+      aws_eks_access_policy_association.this["di-migration-tee"].access_scope[0].namespaces == toset(["di-migration-tee"])
+    )
+    error_message = "Deploy-only identity must retain namespace-scoped deploy access without a Pod Identity association."
+  }
+}
+
+run "null_pod_identity_enabled" {
+  command = plan
+
+  module {
+    source = "./modules/identity"
+  }
+
+  variables {
+    pod_identity_enabled = null
+  }
+
+  assert {
+    condition     = length(aws_eks_pod_identity_association.this) == 1
+    error_message = "A null Pod Identity setting must retain the default association."
+  }
+}
+
 run "eusc_namespace_scoped_deploy_access" {
   command = plan
 

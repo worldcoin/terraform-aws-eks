@@ -23,8 +23,15 @@ variable "namespace" {
 }
 
 variable "service_accounts" {
-  description = "List of service accounts to be associated with global role"
+  description = "Service account names used as access entry keys and, when enabled, associated with the workload IAM role."
   type        = list(string)
+}
+
+variable "pod_identity_enabled" {
+  description = "Create Pod Identity associations for the configured service accounts. Set to false for deploy-only EKS access."
+  type        = bool
+  default     = true
+  nullable    = false
 }
 
 variable "deployment_kubernetes_groups" {

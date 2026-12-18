@@ -25,6 +25,10 @@ Deployment access entries default to `NamespaceCreator` and
 to the Gateway API role in the configured namespace. Verify that binding on
 the target cluster before retiring any existing Gateway grants.
 
+Set `pod_identity_enabled = false` for an application that needs deployment
+access only. Keep the application name in `service_accounts` to key its EKS
+access entry and namespace-scoped policy association.
+
 Set `deployment_kubernetes_groups` to replace the default list, or `[]` to use
 only the EKS access policy. When replacing the default, provision the required
 namespace-creation and Gateway bindings before deployment.
