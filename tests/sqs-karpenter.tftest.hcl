@@ -37,4 +37,26 @@ run "spot_interruption_rules_are_cluster_scoped" {
     condition     = aws_sqs_queue.this.name == "spot-notifications-${var.cluster_name}"
     error_message = "spot notifications SQS queue name must be scoped to the cluster name"
   }
+
+  assert {
+    condition = anytrue([
+      for statement in data.aws_iam_policy_document.spot_notification_sqs_policy.statement :
+      statement.effect == "Deny" && toset(statement.actions) == toset(["sqs:*"]) && anytrue([
+        for condition in statement.condition :
+        condition.test == "Bool" && condition.variable == "aws:SecureTransport" && toset(condition.values) == toset(["false"])
+      ])
+    ])
+    error_message = "The interruption queue policy must deny non-HTTPS access."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in data.aws_iam_policy_document.spot_notification_sqs_policy.statement :
+      statement.effect == "Allow" && toset(statement.actions) == toset(["sqs:SendMessage"]) && anytrue([
+        for principal in statement.principals :
+        principal.type == "Service" && toset(principal.identifiers) == toset(["events.amazonaws.com", "sqs.amazonaws.com"])
+      ])
+    ])
+    error_message = "EventBridge and SQS must retain permission to send interruption events."
+  }
 }
