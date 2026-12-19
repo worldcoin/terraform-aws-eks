@@ -1,0 +1,5 @@
+apiVersion: v2
+name: gateway-manifests
+description: Kubernetes resources for the EKS Gateway API
+type: application
+version: 0.1.0

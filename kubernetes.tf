@@ -43,7 +43,7 @@ locals {
 }
 
 data "kubernetes_resources" "gateway_api_crds_check" {
-  count          = var.kubernetes_provider_enabled && var.gateway_api_crds_enabled ? 1 : 0
+  count          = var.kubernetes_provider_enabled && var.gateway_api_crds_enabled && !var.gateway_api_helm_enabled ? 1 : 0
   api_version    = "apiextensions.k8s.io/v1"
   kind           = "CustomResourceDefinition"
   field_selector = "metadata.name=gateways.gateway.networking.k8s.io"

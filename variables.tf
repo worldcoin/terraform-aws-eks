@@ -1363,3 +1363,15 @@ variable "ebs_csi_metadata_sources" {
     error_message = "ebs_csi_metadata_sources must be a comma-separated list of imds, kubernetes or metadata-labeler, with no spaces."
   }
 }
+
+variable "gateway_api_helm_enabled" {
+  description = "Install Gateway API CRDs, the AWS Load Balancer Controller and Gateway resources with Helm on a new cluster."
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.gateway_api_helm_enabled || (var.kubernetes_provider_enabled && var.gateway_api_crds_enabled && var.aws_load_balancer_iam_role_enabled)
+    error_message = "Gateway Helm installation requires the Kubernetes provider, Gateway API CRDs and the AWS Load Balancer Controller IAM role."
+  }
+}

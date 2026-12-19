@@ -70,8 +70,14 @@ data "aws_iam_roles" "aws_load_balancer_controller" {
 }
 
 locals {
-  aws_load_balancer_controller_role_exists = var.enable_aws_load_balancer_controller_explicit_deny ? length(data.aws_iam_roles.aws_load_balancer_controller.names) > 0 : false
-  aws_load_balancer_controller_role_names  = local.aws_load_balancer_controller_role_exists ? toset(data.aws_iam_roles.aws_load_balancer_controller.names) : toset([])
+  # New Helm-managed clusters create both controller roles during this apply.
+  aws_load_balancer_controller_role_names = !var.enable_aws_load_balancer_controller_explicit_deny ? toset([]) : (
+    var.gateway_api_helm_enabled ? toset([
+      "aws-lbc-${var.cluster_name}",
+      trimsuffix(substr("aws-load-balancer-controller-${var.cluster_name}", 0, 63), "-"),
+    ]) : toset(data.aws_iam_roles.aws_load_balancer_controller.names)
+  )
+  aws_load_balancer_controller_role_exists = length(local.aws_load_balancer_controller_role_names) > 0
 }
 
 data "aws_iam_policy_document" "aws_load_balancer_controller_explicit_deny" {
@@ -92,6 +98,7 @@ resource "aws_iam_policy" "aws_load_balancer_controller_explicit_deny" {
 resource "aws_iam_role_policy_attachment" "aws_load_balancer_controller_explicit_deny" {
   for_each   = local.aws_load_balancer_controller_role_names
   role       = each.value
+  depends_on = [aws_iam_role.aws_lbc, aws_iam_role.aws_load_balancer]
   policy_arn = aws_iam_policy.aws_load_balancer_controller_explicit_deny[0].arn
 }
 

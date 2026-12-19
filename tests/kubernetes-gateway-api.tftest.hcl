@@ -3,6 +3,8 @@ mock_provider "aws" {
   source = "./tests/mocks/aws"
 }
 
+mock_provider "helm" {}
+
 mock_provider "datadog" {}
 
 mock_provider "cloudflare" {}
@@ -885,5 +887,26 @@ run "gateway_listener_override_retains_control" {
       !contains(keys(local.gateway_api_ext_alb_listener_configs[0]), "listenerAttributes")
     )
     error_message = "Full listener overrides must continue to replace defaults, including HSTS."
+  }
+}
+
+run "helm_install_skips_live_crd_lookup_and_legacy_resources" {
+  command = plan
+
+  variables {
+    kubernetes_provider_enabled  = true
+    gateway_api_crds_enabled     = true
+    gateway_api_helm_enabled     = true
+    gateway_api_internal_enabled = true
+  }
+
+  assert {
+    condition = (
+      length(data.kubernetes_resources.gateway_api_crds_check) == 0 &&
+      length(kubernetes_manifest.gateway_api_crds) == 0 &&
+      length(kubernetes_manifest.gw_int_alb) == 0 &&
+      length(kubernetes_manifest.gw_int_nlb) == 0
+    )
+    error_message = "A fresh Helm installation must plan without querying or managing Gateway API resources with the Kubernetes provider."
   }
 }
