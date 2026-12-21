@@ -559,18 +559,11 @@ The file system policy permits NFS client access through mount targets and requi
 
 ### Gateway API
 
-The module manages Gateway API CRDs, GatewayClass, LoadBalancerConfiguration, and Gateway resources via `kubernetes_manifest`.
-Due to a [known provider limitation](https://github.com/hashicorp/terraform-provider-kubernetes/issues/1782), `kubernetes_manifest` requires the API server to be reachable and CRDs to be registered during `plan` — not just `apply`.
+This experimental version requires `hashicorp/kubernetes` 4.0.0-beta1. For a new cluster, enable CRDs and the desired Gateways together. `kubernetes_manifest_v2` waits for the CRDs to be established before creating GatewayClasses and LoadBalancerConfigurations, then creates the Gateways.
 
-This means enabling Gateway API on a new cluster requires **3 applies**:
+Do not use this experiment to upgrade an existing cluster: it changes Terraform resource types and does not migrate existing resources.
 
-| Apply | What changes | What happens |
-|-------|-------------|--------------|
-| 1     | `kubernetes_provider_enabled = true` | Cluster + AWS infra + basic K8s resources (namespaces, storage class, aws-auth, etc.) |
-| 2     | `gateway_api_crds_enabled = true` | Gateway API + AWS LBC CRDs installed |
-| 3     | `gateway_api_external_enabled = true` and/or `gateway_api_internal_enabled = true` | GatewayClass + Gateway + LoadBalancerConfiguration |
-
-**Example (final state):**
+**Example (new cluster):**
 
 ```terraform
 module "eks" {
@@ -856,7 +849,7 @@ audiences are not API hostnames and must not be rewritten from `.com` to `.eu`.
 | <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 6.57.1 |
 | <a name="requirement_cloudflare"></a> [cloudflare](#requirement\_cloudflare) | >= 5.8 |
 | <a name="requirement_datadog"></a> [datadog](#requirement\_datadog) | >= 3.0 |
-| <a name="requirement_kubernetes"></a> [kubernetes](#requirement\_kubernetes) | >= 2.0 |
+| <a name="requirement_kubernetes"></a> [kubernetes](#requirement\_kubernetes) | 4.0.0-beta1 |
 | <a name="requirement_random"></a> [random](#requirement\_random) | >= 3.3 |
 | <a name="requirement_tls"></a> [tls](#requirement\_tls) | >= 4.0 |
 
@@ -867,7 +860,7 @@ audiences are not API hostnames and must not be rewritten from `.com` to `.eu`.
 | <a name="provider_aws"></a> [aws](#provider\_aws) | >= 6.57.1 |
 | <a name="provider_cloudflare"></a> [cloudflare](#provider\_cloudflare) | >= 5.8 |
 | <a name="provider_datadog"></a> [datadog](#provider\_datadog) | >= 3.0 |
-| <a name="provider_kubernetes"></a> [kubernetes](#provider\_kubernetes) | >= 2.0 |
+| <a name="provider_kubernetes"></a> [kubernetes](#provider\_kubernetes) | 4.0.0-beta1 |
 | <a name="provider_random"></a> [random](#provider\_random) | >= 3.3 |
 | <a name="provider_terraform"></a> [terraform](#provider\_terraform) | n/a |
 | <a name="provider_tls"></a> [tls](#provider\_tls) | >= 4.0 |
@@ -988,17 +981,17 @@ audiences are not API hostnames and must not be rewritten from `.com` to `.eu`.
 | [kubernetes_cluster_role_binding_v1.tfh_cluster_admins](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/cluster_role_binding_v1) | resource |
 | [kubernetes_config_map_v1.this](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/config_map_v1) | resource |
 | [kubernetes_config_map_v1_data.aws_auth](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/config_map_v1_data) | resource |
-| [kubernetes_manifest.gateway_api_crds](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [kubernetes_manifest.gateway_class_alb](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [kubernetes_manifest.gateway_class_nlb](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [kubernetes_manifest.gw_ext_alb](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [kubernetes_manifest.gw_ext_alb_config](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [kubernetes_manifest.gw_ext_nlb](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [kubernetes_manifest.gw_ext_nlb_config](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [kubernetes_manifest.gw_int_alb](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [kubernetes_manifest.gw_int_alb_config](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [kubernetes_manifest.gw_int_nlb](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [kubernetes_manifest.gw_int_nlb_config](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
+| [kubernetes_manifest_v2.gateway_api_crds](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
+| [kubernetes_manifest_v2.gateway_class_alb](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
+| [kubernetes_manifest_v2.gateway_class_nlb](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
+| [kubernetes_manifest_v2.gw_ext_alb](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
+| [kubernetes_manifest_v2.gw_ext_alb_config](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
+| [kubernetes_manifest_v2.gw_ext_nlb](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
+| [kubernetes_manifest_v2.gw_ext_nlb_config](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
+| [kubernetes_manifest_v2.gw_int_alb](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
+| [kubernetes_manifest_v2.gw_int_alb_config](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
+| [kubernetes_manifest_v2.gw_int_nlb](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
+| [kubernetes_manifest_v2.gw_int_nlb_config](https://registry.terraform.io/providers/hashicorp/kubernetes/4.0.0-beta1/docs/resources/manifest_v2) | resource |
 | [kubernetes_secret_v1.datadog](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/secret_v1) | resource |
 | [kubernetes_storage_class_v1.efs](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/storage_class_v1) | resource |
 | [kubernetes_storage_class_v1.gp3](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/storage_class_v1) | resource |
@@ -1044,7 +1037,6 @@ audiences are not API hostnames and must not be rewritten from `.com` to `.eu`.
 | [cloudflare_ip_ranges.cloudflare](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/data-sources/ip_ranges) | data source |
 | [cloudflare_zone.worldcoin_dev](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/data-sources/zone) | data source |
 | [datadog_synthetics_locations.locations](https://registry.terraform.io/providers/DataDog/datadog/latest/docs/data-sources/synthetics_locations) | data source |
-| [kubernetes_resources.gateway_api_crds_check](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/data-sources/resources) | data source |
 | [tls_certificate.this](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/data-sources/certificate) | data source |
 
 ## Inputs
@@ -1094,7 +1086,7 @@ audiences are not API hostnames and must not be rewritten from `.com` to `.eu`.
 | <a name="input_external_check_locations"></a> [external\_check\_locations](#input\_external\_check\_locations) | List of DD locations to check cluster availability from | `list(string)` | <pre>[<br/>  "azure:eastus",<br/>  "aws:eu-central-1",<br/>  "gcp:asia-northeast1"<br/>]</pre> | no |
 | <a name="input_external_tls_listener_version"></a> [external\_tls\_listener\_version](#input\_external\_tls\_listener\_version) | Minimum TLS version for external Gateway ALB and NLB listeners. | `string` | `"1.3"` | no |
 | <a name="input_extra_role_mapping"></a> [extra\_role\_mapping](#input\_extra\_role\_mapping) | Extra role mappings to add to the aws-auth configmap. | <pre>list(object({<br/>    rolearn  = string<br/>    username = string<br/>    groups   = list(string)<br/>  }))</pre> | `[]` | no |
-| <a name="input_gateway_api_crds_enabled"></a> [gateway\_api\_crds\_enabled](#input\_gateway\_api\_crds\_enabled) | Install Gateway API and AWS LBC CRDs. Must be enabled before gateway\_api\_external\_enabled or gateway\_api\_internal\_enabled. | `bool` | `false` | no |
+| <a name="input_gateway_api_crds_enabled"></a> [gateway\_api\_crds\_enabled](#input\_gateway\_api\_crds\_enabled) | Install Gateway API and AWS LBC CRDs. Required for external or internal Gateway manifests. | `bool` | `false` | no |
 | <a name="input_gateway_api_ext_alb_extra_certificates"></a> [gateway\_api\_ext\_alb\_extra\_certificates](#input\_gateway\_api\_ext\_alb\_extra\_certificates) | Additional ACM certificate ARNs to attach as SNI certificates on the external ALB HTTPS listener, alongside the default certificate. Lets callers add SNI certs without restating listener defaults. Ignored when gateway\_api\_ext\_alb\_listener\_configs is set (that override wins). | `list(string)` | `[]` | no |
 | <a name="input_gateway_api_ext_alb_listener_configs"></a> [gateway\_api\_ext\_alb\_listener\_configs](#input\_gateway\_api\_ext\_alb\_listener\_configs) | Override LoadBalancerConfiguration listenerConfigurations for the external ALB. When null, defaults to HTTPS:443 with external cert and SSL policy. | `any` | `null` | no |
 | <a name="input_gateway_api_ext_alb_listeners"></a> [gateway\_api\_ext\_alb\_listeners](#input\_gateway\_api\_ext\_alb\_listeners) | Gateway listeners for the external ALB (gw-ext-alb). | `any` | <pre>[<br/>  {<br/>    "allowedRoutes": {<br/>      "namespaces": {<br/>        "from": "All"<br/>      }<br/>    },<br/>    "name": "https",<br/>    "port": 443,<br/>    "protocol": "HTTPS",<br/>    "tls": {<br/>      "certificateRefs": [<br/>        {<br/>          "group": "",<br/>          "kind": "Secret",<br/>          "name": "default-cert"<br/>        }<br/>      ],<br/>      "mode": "Terminate"<br/>    }<br/>  }<br/>]</pre> | no |

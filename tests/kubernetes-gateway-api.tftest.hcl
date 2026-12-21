@@ -7,9 +7,7 @@ mock_provider "datadog" {}
 
 mock_provider "cloudflare" {}
 
-mock_provider "kubernetes" {
-  source = "./tests/mocks/kubernetes"
-}
+mock_provider "kubernetes" {}
 
 variables {
   kubernetes_provider_enabled = false
@@ -352,27 +350,27 @@ run "gateway_api_k8s_manifests_disabled_by_default" {
   command = plan
 
   assert {
-    condition     = length(kubernetes_manifest.gateway_api_crds) == 0
+    condition     = length(kubernetes_manifest_v2.gateway_api_crds) == 0
     error_message = "CRDs should not be created when gateway API is disabled"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gateway_class_alb) == 0
+    condition     = length(kubernetes_manifest_v2.gateway_class_alb) == 0
     error_message = "GatewayClass aws-alb should not be created when gateway API is disabled"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gateway_class_nlb) == 0
+    condition     = length(kubernetes_manifest_v2.gateway_class_nlb) == 0
     error_message = "GatewayClass aws-nlb should not be created when gateway API is disabled"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_ext_alb) == 0
+    condition     = length(kubernetes_manifest_v2.gw_ext_alb) == 0
     error_message = "External ALB Gateway should not be created when gateway API is disabled"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_int_alb) == 0
+    condition     = length(kubernetes_manifest_v2.gw_int_alb) == 0
     error_message = "Internal ALB Gateway should not be created when gateway API is disabled"
   }
 }
@@ -391,47 +389,47 @@ run "gateway_api_k8s_manifests_external_enabled" {
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gateway_api_crds) == 17
+    condition     = length(kubernetes_manifest_v2.gateway_api_crds) == 17
     error_message = "All 17 Gateway API (experimental) + AWS LBC resources should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gateway_class_alb) == 1
+    condition     = length(kubernetes_manifest_v2.gateway_class_alb) == 1
     error_message = "GatewayClass aws-alb should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gateway_class_nlb) == 1
+    condition     = length(kubernetes_manifest_v2.gateway_class_nlb) == 1
     error_message = "GatewayClass aws-nlb should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_ext_alb) == 1
+    condition     = length(kubernetes_manifest_v2.gw_ext_alb) == 1
     error_message = "External ALB Gateway should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_ext_alb_config) == 1
+    condition     = length(kubernetes_manifest_v2.gw_ext_alb_config) == 1
     error_message = "External ALB LoadBalancerConfiguration should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_ext_nlb) == 1
+    condition     = length(kubernetes_manifest_v2.gw_ext_nlb) == 1
     error_message = "External NLB Gateway should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_ext_nlb_config) == 1
+    condition     = length(kubernetes_manifest_v2.gw_ext_nlb_config) == 1
     error_message = "External NLB LoadBalancerConfiguration should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_int_alb) == 0
+    condition     = length(kubernetes_manifest_v2.gw_int_alb) == 0
     error_message = "Internal ALB Gateway should not be created when only external is enabled"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_int_nlb) == 0
+    condition     = length(kubernetes_manifest_v2.gw_int_nlb) == 0
     error_message = "Internal NLB Gateway should not be created when only external is enabled"
   }
 }
@@ -450,32 +448,32 @@ run "gateway_api_k8s_manifests_internal_enabled" {
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gateway_class_alb) == 1
+    condition     = length(kubernetes_manifest_v2.gateway_class_alb) == 1
     error_message = "GatewayClass aws-alb should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_int_alb) == 1
+    condition     = length(kubernetes_manifest_v2.gw_int_alb) == 1
     error_message = "Internal ALB Gateway should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_int_alb_config) == 1
+    condition     = length(kubernetes_manifest_v2.gw_int_alb_config) == 1
     error_message = "Internal ALB LoadBalancerConfiguration should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_int_nlb) == 1
+    condition     = length(kubernetes_manifest_v2.gw_int_nlb) == 1
     error_message = "Internal NLB Gateway should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_int_nlb_config) == 1
+    condition     = length(kubernetes_manifest_v2.gw_int_nlb_config) == 1
     error_message = "Internal NLB LoadBalancerConfiguration should be created"
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gw_ext_alb) == 0
+    condition     = length(kubernetes_manifest_v2.gw_ext_alb) == 0
     error_message = "External ALB Gateway should not be created when only internal is enabled"
   }
 }

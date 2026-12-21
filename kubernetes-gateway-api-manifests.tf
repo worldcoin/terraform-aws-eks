@@ -21,11 +21,7 @@ locals {
     format("%s/%s", crd.kind, crd.metadata.name) => crd
   }
 
-  # All LoadBalancerConfiguration CRD attributes with null defaults.
-  # Used by merge() to satisfy the kubernetes_manifest provider's requirement
-  # that all CRD attributes are present in the object (even optional ones).
-  # Values are null so they get stripped by the `if v != null` filter below,
-  # avoiding drift on clusters that don't set these attributes.
+  # Normalize optional listener attributes before filtering out unset values.
   _listener_config_defaults = {
     alpnPolicy            = null
     sslPolicy             = null
@@ -95,22 +91,35 @@ locals {
 # source files in manifests/:
 # - crds-gateway-api.yaml = https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.5.1/experimental-install.yaml
 # - crds-aws-lbc.yaml     = https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.2.1/config/crd/gateway/gateway-crds.yaml
-resource "kubernetes_manifest" "gateway_api_crds" {
+resource "kubernetes_manifest_v2" "gateway_api_crds" {
   for_each = {
     for k, v in local.gateway_api_crds : k => v
-    if var.kubernetes_provider_enabled && var.gateway_api_crds_enabled
+    if local.gateway_api_crds_enabled
   }
   manifest = each.value
 
-  computed_fields = ["spec.conversion", "spec.versions"]
+  depends_on = [aws_eks_cluster.this]
+
+  # The upstream bundle also contains admission policies, which have no Established condition.
+  dynamic "wait" {
+    for_each = each.value.kind == "CustomResourceDefinition" ? [true] : []
+    content {
+      condition {
+        type   = "Established"
+        status = "True"
+      }
+    }
+  }
 
   field_manager {
     force_conflicts = true
   }
 }
 
-resource "kubernetes_manifest" "gateway_class_alb" {
-  count = local.gateway_api_crds_ready ? 1 : 0
+resource "kubernetes_manifest_v2" "gateway_class_alb" {
+  count = local.gateway_api_crds_enabled ? 1 : 0
+
+  depends_on = [kubernetes_manifest_v2.gateway_api_crds]
 
   field_manager {
     force_conflicts = true
@@ -129,8 +138,10 @@ resource "kubernetes_manifest" "gateway_class_alb" {
   }
 }
 
-resource "kubernetes_manifest" "gateway_class_nlb" {
-  count = local.gateway_api_crds_ready ? 1 : 0
+resource "kubernetes_manifest_v2" "gateway_class_nlb" {
+  count = local.gateway_api_crds_enabled ? 1 : 0
+
+  depends_on = [kubernetes_manifest_v2.gateway_api_crds]
 
   field_manager {
     force_conflicts = true
@@ -149,8 +160,10 @@ resource "kubernetes_manifest" "gateway_class_nlb" {
   }
 }
 
-resource "kubernetes_manifest" "gw_ext_alb_config" {
-  count = local.gateway_api_crds_ready && var.gateway_api_external_enabled ? 1 : 0
+resource "kubernetes_manifest_v2" "gw_ext_alb_config" {
+  count = local.gateway_api_crds_enabled && var.gateway_api_external_enabled ? 1 : 0
+
+  depends_on = [kubernetes_manifest_v2.gateway_api_crds]
 
   field_manager {
     force_conflicts = true
@@ -174,8 +187,8 @@ resource "kubernetes_manifest" "gw_ext_alb_config" {
   }
 }
 
-resource "kubernetes_manifest" "gw_ext_alb" {
-  count = local.gateway_api_crds_ready && var.gateway_api_external_enabled ? 1 : 0
+resource "kubernetes_manifest_v2" "gw_ext_alb" {
+  count = local.gateway_api_crds_enabled && var.gateway_api_external_enabled ? 1 : 0
 
   field_manager {
     force_conflicts = true
@@ -190,12 +203,12 @@ resource "kubernetes_manifest" "gw_ext_alb" {
       namespace = "kube-system"
     }
     spec = {
-      gatewayClassName = "aws-alb"
+      gatewayClassName = kubernetes_manifest_v2.gateway_class_alb[0].manifest.metadata.name
       infrastructure = {
         parametersRef = {
           group = "gateway.k8s.aws"
           kind  = "LoadBalancerConfiguration"
-          name  = local.gateway_api_external_alb_name
+          name  = kubernetes_manifest_v2.gw_ext_alb_config[0].manifest.metadata.name
         }
       }
       listeners = var.gateway_api_ext_alb_listeners
@@ -203,8 +216,10 @@ resource "kubernetes_manifest" "gw_ext_alb" {
   }
 }
 
-resource "kubernetes_manifest" "gw_ext_nlb_config" {
-  count = local.gateway_api_crds_ready && var.gateway_api_external_enabled ? 1 : 0
+resource "kubernetes_manifest_v2" "gw_ext_nlb_config" {
+  count = local.gateway_api_crds_enabled && var.gateway_api_external_enabled ? 1 : 0
+
+  depends_on = [kubernetes_manifest_v2.gateway_api_crds]
 
   field_manager {
     force_conflicts = true
@@ -228,8 +243,8 @@ resource "kubernetes_manifest" "gw_ext_nlb_config" {
   }
 }
 
-resource "kubernetes_manifest" "gw_ext_nlb" {
-  count = local.gateway_api_crds_ready && var.gateway_api_external_enabled ? 1 : 0
+resource "kubernetes_manifest_v2" "gw_ext_nlb" {
+  count = local.gateway_api_crds_enabled && var.gateway_api_external_enabled ? 1 : 0
 
   field_manager {
     force_conflicts = true
@@ -244,12 +259,12 @@ resource "kubernetes_manifest" "gw_ext_nlb" {
       namespace = "kube-system"
     }
     spec = {
-      gatewayClassName = "aws-nlb"
+      gatewayClassName = kubernetes_manifest_v2.gateway_class_nlb[0].manifest.metadata.name
       infrastructure = {
         parametersRef = {
           group = "gateway.k8s.aws"
           kind  = "LoadBalancerConfiguration"
-          name  = local.gateway_api_external_nlb_name
+          name  = kubernetes_manifest_v2.gw_ext_nlb_config[0].manifest.metadata.name
         }
       }
       listeners = var.gateway_api_ext_nlb_listeners
@@ -257,8 +272,10 @@ resource "kubernetes_manifest" "gw_ext_nlb" {
   }
 }
 
-resource "kubernetes_manifest" "gw_int_alb_config" {
-  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
+resource "kubernetes_manifest_v2" "gw_int_alb_config" {
+  count = local.gateway_api_crds_enabled && var.gateway_api_internal_enabled ? 1 : 0
+
+  depends_on = [kubernetes_manifest_v2.gateway_api_crds]
 
   field_manager {
     force_conflicts = true
@@ -282,8 +299,8 @@ resource "kubernetes_manifest" "gw_int_alb_config" {
   }
 }
 
-resource "kubernetes_manifest" "gw_int_alb" {
-  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
+resource "kubernetes_manifest_v2" "gw_int_alb" {
+  count = local.gateway_api_crds_enabled && var.gateway_api_internal_enabled ? 1 : 0
 
   field_manager {
     force_conflicts = true
@@ -298,12 +315,12 @@ resource "kubernetes_manifest" "gw_int_alb" {
       namespace = "kube-system"
     }
     spec = {
-      gatewayClassName = "aws-alb"
+      gatewayClassName = kubernetes_manifest_v2.gateway_class_alb[0].manifest.metadata.name
       infrastructure = {
         parametersRef = {
           group = "gateway.k8s.aws"
           kind  = "LoadBalancerConfiguration"
-          name  = local.gateway_api_internal_alb_name
+          name  = kubernetes_manifest_v2.gw_int_alb_config[0].manifest.metadata.name
         }
       }
       listeners = var.gateway_api_int_alb_listeners
@@ -311,8 +328,10 @@ resource "kubernetes_manifest" "gw_int_alb" {
   }
 }
 
-resource "kubernetes_manifest" "gw_int_nlb_config" {
-  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
+resource "kubernetes_manifest_v2" "gw_int_nlb_config" {
+  count = local.gateway_api_crds_enabled && var.gateway_api_internal_enabled ? 1 : 0
+
+  depends_on = [kubernetes_manifest_v2.gateway_api_crds]
 
   field_manager {
     force_conflicts = true
@@ -336,8 +355,8 @@ resource "kubernetes_manifest" "gw_int_nlb_config" {
   }
 }
 
-resource "kubernetes_manifest" "gw_int_nlb" {
-  count = local.gateway_api_crds_ready && var.gateway_api_internal_enabled ? 1 : 0
+resource "kubernetes_manifest_v2" "gw_int_nlb" {
+  count = local.gateway_api_crds_enabled && var.gateway_api_internal_enabled ? 1 : 0
 
   field_manager {
     force_conflicts = true
@@ -352,12 +371,12 @@ resource "kubernetes_manifest" "gw_int_nlb" {
       namespace = "kube-system"
     }
     spec = {
-      gatewayClassName = "aws-nlb"
+      gatewayClassName = kubernetes_manifest_v2.gateway_class_nlb[0].manifest.metadata.name
       infrastructure = {
         parametersRef = {
           group = "gateway.k8s.aws"
           kind  = "LoadBalancerConfiguration"
-          name  = local.gateway_api_internal_nlb_name
+          name  = kubernetes_manifest_v2.gw_int_nlb_config[0].manifest.metadata.name
         }
       }
       listeners = var.gateway_api_int_nlb_listeners

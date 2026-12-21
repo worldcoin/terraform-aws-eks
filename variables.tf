@@ -970,7 +970,7 @@ variable "internal_cert_arn" {
 }
 
 variable "gateway_api_crds_enabled" {
-  description = "Install Gateway API and AWS LBC CRDs. Must be enabled before gateway_api_external_enabled or gateway_api_internal_enabled."
+  description = "Install Gateway API and AWS LBC CRDs. Required for external or internal Gateway manifests."
   type        = bool
   default     = false
 }
