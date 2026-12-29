@@ -604,6 +604,16 @@ For clusters currently using the `gateway-api-crds`, `gateway-api-external`, and
 4. Remove the gateway-api-* Helm charts from ArgoCD
 5. Delete the import file
 
+#### Upgrading to AWS Load Balancer Controller 3.8.0
+
+This module bundles Gateway API 1.6.0 (experimental) and the three AWS Gateway CRDs from controller 3.8.0. The experimental bundle keeps serving existing TCPRoute, TLSRoute and UDPRoute manifests at `v1alpha2`. AWS Gateway CRDs store `v1` and still serve the module's `v1beta1` configurations.
+
+1. On a dev cluster, pause automatic sync of the old controller Application if it also manages the AWS Gateway CRDs. Confirm that the bootstrap will keep it paused during the upgrade.
+2. Review the Terraform plan for in-place CRD updates, the new XBackend CRD and the controller IAM permission. Stop if existing CRDs, Gateways or load balancers would be replaced. After the module upgrade, verify that the CRDs are Established and the API server serves the expected versions.
+3. Sync the matching 3.8.0 chart, verify healthy targets and HTTP/TLS traffic, then restore automatic sync. Test reconciliation against an existing load balancer because the default IAM guard denies load balancer creation and deletion.
+
+For rollback, keep the upgraded CRDs and IAM permission. Prevent the older chart from reverting the AWS Gateway CRDs before rolling back the controller. Removing a stored API version requires a separate storage migration.
+
 #### Gateway TLS and HSTS defaults
 
 `external_tls_listener_version` and `internal_tls_listener_version`:

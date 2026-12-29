@@ -90,11 +90,11 @@ locals {
   gateway_api_int_nlb_listener_configs = [for cfg in(var.gateway_api_int_nlb_listener_configs != null ? [for c in var.gateway_api_int_nlb_listener_configs : merge(local._listener_config_defaults, c)] : [for c in local._default_int_nlb_listener_configs : merge(local._listener_config_defaults, c)]) : { for k, v in cfg : k => v if v != null }]
 }
 
-# CRDs: Gateway API (v1.5.1) + AWS LBC Gateway CRDs (v3.2.1)
+# CRDs: Gateway API (v1.6.0) + AWS LBC Gateway CRDs (v3.8.0)
 #
 # source files in manifests/:
-# - crds-gateway-api.yaml = https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.5.1/experimental-install.yaml
-# - crds-aws-lbc.yaml     = https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.2.1/config/crd/gateway/gateway-crds.yaml
+# - crds-gateway-api.yaml = https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.0/experimental-install.yaml
+# - crds-aws-lbc.yaml     = https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.8.0/config/crd/gateway/gateway-crds.yaml
 resource "kubernetes_manifest" "gateway_api_crds" {
   for_each = {
     for k, v in local.gateway_api_crds : k => v
