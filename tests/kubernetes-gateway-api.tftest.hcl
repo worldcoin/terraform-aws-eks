@@ -391,8 +391,27 @@ run "gateway_api_k8s_manifests_external_enabled" {
   }
 
   assert {
-    condition     = length(kubernetes_manifest.gateway_api_crds) == 17
-    error_message = "All 17 Gateway API (experimental) + AWS LBC resources should be created"
+    condition     = length(kubernetes_manifest.gateway_api_crds) == 18
+    error_message = "All 18 Gateway API (experimental) + AWS LBC resources should be created"
+  }
+
+  assert {
+    condition = alltrue([
+      for route in ["tcproutes", "tlsroutes", "udproutes"] :
+      length(setsubtract(["v1", "v1alpha2"], [
+        for v in local.gateway_api_crds["CustomResourceDefinition/${route}.gateway.networking.k8s.io"].spec.versions : v.name if v.served
+      ])) == 0
+    ])
+    error_message = "L4 routes must serve v1 for LBC 3.8 and v1alpha2 for existing routes."
+  }
+
+  assert {
+    condition = alltrue([
+      for crd in local._aws_lbc_crd_docs :
+      one([for v in crd.spec.versions : v.name if v.storage && v.served]) == "v1" &&
+      contains([for v in crd.spec.versions : v.name if v.served], "v1beta1")
+    ])
+    error_message = "AWS Gateway CRDs must store v1 and keep serving existing v1beta1 configurations."
   }
 
   assert {
