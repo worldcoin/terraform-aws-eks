@@ -2,13 +2,21 @@ mock_provider "aws" {
   source = "./tests/mocks/aws"
 }
 
-mock_provider "datadog" {}
 mock_provider "datadog" {
-  alias = "synthetics"
-
   mock_data "datadog_synthetics_locations" {
     defaults = {
       locations = { "azure:eastus" = "East US" }
+    }
+  }
+}
+
+mock_provider "datadog" {
+  alias = "synthetics"
+
+  mock_resource "datadog_synthetics_test" {
+    override_during = plan
+    defaults = {
+      id = "abc-def-ghi"
     }
   }
 }
@@ -40,7 +48,12 @@ run "monitoring_dns_uses_zone_id" {
 
   assert {
     condition     = one(datadog_synthetics_test.cluster_monitoring[0].locations) == "azure:eastus"
-    error_message = "The cluster test must use the locations returned by the Synthetics provider."
+    error_message = "The cluster test must use locations from the default Datadog provider."
+  }
+
+  assert {
+    condition     = datadog_synthetics_test.cluster_monitoring[0].id == "abc-def-ghi"
+    error_message = "The cluster test must use the dedicated Synthetics provider."
   }
 
   assert {

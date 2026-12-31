@@ -89,9 +89,8 @@ EOT
   ]
 }
 
+# Listing locations requires private location access, outside the test token's scopes.
 data "datadog_synthetics_locations" "locations" {
-  provider = datadog.synthetics
-
   count = var.monitoring_enabled ? 1 : 0
 }
 

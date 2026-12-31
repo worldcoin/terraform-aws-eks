@@ -76,10 +76,10 @@ providers = {
 ```
 
 Configure `datadog.synthetics` in the root module with a service access token
-that can read Synthetics locations and manage tests. Keep the default Datadog
-provider for other monitors. Upgrade one workspace at a time, starting with
-a dev cluster with external monitoring enabled. Verify the plan preserves
-the existing test and confirm successful reads in Audit Trail before proceeding
+that can manage tests. Keep the default Datadog provider for other monitors
+and for listing locations, which also returns private locations. Start in dev.
+Verify each plan preserves existing tests and confirm successful test reads
+in Audit Trail before proceeding
 to stage and production. To roll back, restore the previous module pin and
 provider mappings together. Keep the root alias until the rollback has applied.
 
