@@ -22,8 +22,9 @@ terraform {
     }
 
     datadog = {
-      source  = "DataDog/datadog"
-      version = ">= 3.0"
+      source                = "DataDog/datadog"
+      configuration_aliases = [datadog.synthetics]
+      version               = ">= 3.0"
     }
 
     cloudflare = {

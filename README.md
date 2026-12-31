@@ -60,6 +60,29 @@ Release is created as draft, so you have to edit it manually and change it to fi
 
 ## Breaking changes
 
+### Dedicated Datadog provider for cluster reachability tests
+
+When upgrading from v16, pass both Datadog configurations to every EKS module call,
+including clusters with monitoring disabled. Terraform checks provider aliases
+before evaluating resource counts. Merge these entries into any existing
+`providers` map and keep the other provider mappings.
+
+```hcl
+# Inside the calling module "eks" block
+providers = {
+  datadog            = datadog
+  datadog.synthetics = datadog.synthetics
+}
+```
+
+Configure `datadog.synthetics` in the root module with a service access token
+that can read Synthetics locations and manage tests. Keep the default Datadog
+provider for other monitors. Upgrade one workspace at a time, starting with
+a dev cluster with external monitoring enabled. Verify the plan preserves
+the existing test and confirm successful reads in Audit Trail before proceeding
+to stage and production. To roll back, restore the previous module pin and
+provider mappings together. Keep the root alias until the rollback has applied.
+
 ### Version 12.0.0 - Traefik load balancers removed
 
 The Traefik external ALB, internal NLB and their Kubernetes namespaces, Services,
