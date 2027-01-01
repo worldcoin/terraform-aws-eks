@@ -31,6 +31,10 @@ jobs:
       - name: Verify access creation order
         run: |
           # Mock providers cannot reproduce an AWS 404 caused by missing creation ordering.
+          # Running the module as a root requires the alias normally supplied by callers.
+          provider_file=$(mktemp ./ci-synthetics-XXXXXX.tf)
+          trap 'rm -f "$provider_file"' EXIT
+          printf '%s\n' 'provider "datadog" { alias = "synthetics" }' > "$provider_file"
           graph=$(terraform graph)
           if ! printf '%s\n' "$graph" | grep -F '"aws_eks_access_policy_association.this" -> "aws_eks_access_entry.this";'; then
             echo "::error::The cluster policy association must depend on its access entry."

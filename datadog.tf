@@ -89,11 +89,14 @@ EOT
   ]
 }
 
+# Listing locations requires private location access, outside the test token's scopes.
 data "datadog_synthetics_locations" "locations" {
   count = var.monitoring_enabled ? 1 : 0
 }
 
 resource "datadog_synthetics_test" "cluster_monitoring" {
+  provider = datadog.synthetics
+
   count = var.monitoring_enabled && var.monitoring_external_enabled ? 1 : 0
 
   name      = "Cluster ${var.cluster_name} unreachable"

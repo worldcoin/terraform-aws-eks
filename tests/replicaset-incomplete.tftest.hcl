@@ -3,6 +3,9 @@ mock_provider "aws" {
 }
 
 mock_provider "datadog" {}
+mock_provider "datadog" {
+  alias = "synthetics"
+}
 mock_provider "cloudflare" {}
 mock_provider "kubernetes" {
   source = "./tests/mocks/kubernetes"
